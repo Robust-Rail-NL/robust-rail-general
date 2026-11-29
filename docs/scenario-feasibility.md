@@ -31,7 +31,7 @@ generator `0597a6a`, solver `c913c91`, evaluator `e8c3c91`, solver
 | location | configuration | seeds | feasible | infeasible | unknown |
 |---|---|---|---|---|---|
 | KleineBinckhorst | `feasible_small` | 1–20 | 20 (100%) | 0 | 0 |
-| KleineBinckhorst | `marginal_length` | 1–20 | 20 (100%) | 0 | 0 |
+| KleineBinckhorst | `marginal_length` | 1–20 | 18 (90%) | 0 | 2 (10%) |
 | KleineBinckhorst | `marginal_congestion` | 1–20 | 7 (35%) | 0 | 13 (65%) |
 
 `feasible_small` and `marginal_congestion` are still the 2026-08-07 measurement.
@@ -41,6 +41,17 @@ widened from 255 m to 326 m (`Location_KleineBinckhorst/location.json`) and now
 clears every seed. Fixture files and `measured`/`images` in
 `fixtures/manifest.json` were refreshed to match; nothing else in this table
 changed. The same widening also affects the "Fixed-scenario fixtures" below.
+
+`marginal_length` was re-swept again 2026-11-24 for the head-first unit order
+([#50](https://github.com/Robust-Rail-NL/robust-rail-general/issues/50)), with
+a local generator built from `robust-rail-generator` `fb89edf` (departing unit
+lists reversed where a train leaves at the end it arrived at), `hip:latest`
+(`a0cf724a0d42`) and `tors:latest` (`f67f0e0a73da`), solver `MaxDuration: 15`.
+Seeds 4 and 10 are now `unknown` (the evaluator reports `cannot leave Track 52
+at the A-side to Track Wissel961: blocked`) where they were feasible under the
+old reading; the other 18 stay feasible. The generated scenarios are identical
+to the ones `scripts/migrate_unit_order.py` produced from the old files, apart
+from `schemaVersion` (1 to 2), which the generator now writes.
 
 The two marginal configurations used to fail in quite different ways, and the
 difference was the point.
@@ -83,6 +94,29 @@ scenario being hard.
 
 These predate the seed-sweep work and are `trains_given` or single-seed, so they
 have a verdict rather than a rate.
+
+**Unit order (2026-11-24).** The scenario files in this repo were migrated to the head-first unit-order
+convention ([#50](https://github.com/Robust-Rail-NL/robust-rail-general/issues/50),
+[`unit-order-convention.md`](unit-order-convention.md)) with `scripts/migrate_unit_order.py`: the departing
+unit lists were reversed where a train leaves at the end of the yard its units arrived at. The verdicts
+below were produced for the old reading, except where this paragraph says otherwise. Two files were migrated by hand because they have standing trains:
+`scenario_example2` (departing train 4001 reversed) and `scenario_random_distribution2` (departing trains
+14, 15 and 16 reversed; 10 and 11 left as they were, because the file does not say whether their units
+came from a standing or an arriving train). `scenario_example1` was left as it was: its only multi-unit
+departure is built from two standing units.
+
+Re-run 2026-11-24 with `hip:latest` (`a0cf724a0d42`) and `tors:latest` (`f67f0e0a73da`), one solver run each
+(a single run is not a rate). Controls: the same images on the old-reading files:
+
+| scenario | old reading | head-first (migrated) |
+|---|---|---|
+| `8t_custom_example2` | valid | **not valid**: `Tracked Train: 4001`, departure 4350 against 4200 (the plan is late) |
+| `10t_random_42s_distribution1` | not valid (`Tracked Train: 12`) | not valid (`Tracked Train: 11`, departure mismatch, 5280 against 5100) |
+| `10t_random_42s_distribution2` | not valid (`Tracked Train: 17`, 5674 against 5400) | not valid (`Tracked Train: 17`, 5460 against 5400) |
+
+So `8t_custom_example2` went from valid to not valid with the migration: under head-first the same-order departure
+needs a turnaround or a split and recombine, and the solver did not find a plan in time. The other two fail on a
+departure mismatch both ways. The `marginal_length` re-sweep is under "Measured rates" above.
 
 | scenario | outcome | note |
 |---|---|---|
